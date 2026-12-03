@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Embed demo — host page</title>
+<style>
+ body{font:14px system-ui,sans-serif;margin:0;background:#f4f5f7;color:#14202b}
+ header{padding:14px 20px;background:#fff;border-bottom:1px solid #d9dfe7;display:flex;justify-content:space-between}
+ .wrap{display:grid;grid-template-columns:1fr 320px;gap:16px;padding:16px;height:calc(100vh - 62px);box-sizing:border-box}
+ iframe{width:100%;height:100%;border:1px solid #d9dfe7;border-radius:10px;background:#fff}
+ aside{background:#fff;border:1px solid #d9dfe7;border-radius:10px;padding:12px;overflow:auto}
+ pre{font-size:11px;white-space:pre-wrap;word-break:break-all;background:#0f172a;color:#cbd5e1;padding:8px;border-radius:6px}
+ @media(max-width:900px){.wrap{grid-template-columns:1fr;height:auto}iframe{height:80vh}}
+</style></head>
+<body>
+<header><b>Fake Shopify product page (host)</b><span>Cart items: <b id="count">0</b></span></header>
+<div class="wrap">
+  <iframe id="cfg" src="./?embed=1" title="Product configurator" allow="fullscreen"></iframe>
+  <aside><b>Messages from the iframe</b><div id="log"></div></aside>
+</div>
+<script>
+  // This is the whole host-side integration: see shopify/configurator-embed.liquid for the theme version.
+  const frame = document.getElementById('cfg'), log = document.getElementById('log'); let count = 0;
+  addEventListener('message', async (e) => {
+    const d = e.data; if (!d || d.source !== 'mvp-configurator') return;
+    log.insertAdjacentHTML('afterbegin', `<p><b>${d.type}</b></p>` + (d.type === 'change' ? '' : `<pre>${JSON.stringify(d.payload, (k, v) => k === '_configuration' ? '{…}' : v, 1)}</pre>`));
+    if (d.type === 'add-to-cart') {
+      // On a real store: await fetch('/cart/add.js', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(d.payload)})
+      count += d.payload.items.length; document.getElementById('count').textContent = count;
+      frame.contentWindow.postMessage({ source: 'mvp-configurator', type: 'cart-result', requestId: d.requestId, payload: { ok: true, note: 'Added to the host page cart' } }, '*');
+    }
+  });
+</script></body></html>
